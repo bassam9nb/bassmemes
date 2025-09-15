@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meme Generator - Create Epic Memes!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: white;
+            text-align: center;
+            padding: 30px 20px;
+            position: relative;
+        }
+
+        .header::before {
+            content: '😂';
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            font-size: 2rem;
+            animation: bounce 2s infinite;
+        }
+
+        .header::after {
+            content: '🔥';
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 2rem;
+            animation: bounce 2s infinite 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .canvas-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .upload-area {
+            width: 100%;
+            max-width: 600px;
+            height: 200px;
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #f8f9ff, #e8edff);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: #ff6b6b;
+            background: linear-gradient(135deg, #fff5f5, #ffe8e8);
+            transform: translateY(-5px);
+        }
+
+        .upload-area.dragover {
+            border-color: #feca57;
+            background: linear-gradient(135deg, #fffbf0, #fff2d9);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #555;
+            text-align: center;
+        }
+
+        .canvas-container {
+            position: relative;
+            margin-top: 20px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+
+        #memeCanvas {
+            max-width: 100%;
+            height: auto;
+            cursor: crosshair;
+        }
+
+        .controls-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 8px;
+            border-radius: 5px;
+            background: #e1e5e9;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: #ff6b6b;
+            transform: scale(1.2);
+        }
+
+        .color-input {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .button.download {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+        }
+
+        .button.download:hover {
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .draggable-text {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            text-shadow: 2px 2px 0 black, -2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black;
+            letter-spacing: 1px;
+            z-index: 10;
+            transition: transform 0.1s ease;
+        }
+
+        .draggable-text:hover {
+            transform: scale(1.05);
+        }
+
+        .draggable-text.dragging {
+            transform: scale(1.1);
+            opacity: 0.8;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #666;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .upload-area {
+                height: 150px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Bassmemes </h1>
+            <p class="subtitle">Create hilarious memes in seconds!</p>
+        </div>
+
+        <div class="main-content">
+            <div class="canvas-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📸</div>
+                    <div class="upload-text">
+                        <strong>Drag & Drop</strong> your image here<br>
+                        or <strong>click</strong> to browse
+                    </div>
+                </div>
+                <input type="file" id="imageInput" accept="image/*" class="hidden">
+                
+                <div class="canvas-container" id="canvasContainer">
+                    <canvas id="memeCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label for="topText">Top Text</label>
+                    <input type="text" id="topText" class="text-input" placeholder="Enter top text...">
+                </div>
+
+                <div class="control-group">
+                    <label for="bottomText">Bottom Text</label>
+                    <input type="text" id="bottomText" class="text-input" placeholder="Enter bottom text...">
+                </div>
+
+                <div class="control-group">
+                    <label>Font Size: <span id="fontSizeValue">40</span>px</label>
+                    <div class="slider-group">
+                        <input type="range" id="fontSize" class="slider" min="20" max="80" value="40">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Text Color</label>
+                    <input type="color" id="textColor" class="color-input" value="#ffffff">
+                </div>
+
+                <div class="control-group">
+                    <button class="button" id="resetText">Reset Text Position</button>
+                    <button class="button download" id="downloadMeme">Download Meme 🚀</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <strong>Powered by Bassam & Co.</strong>
+        </div>
+    </div>
+
+    <script>
+        class MemeGenerator {
+            constructor() {
+                this.canvas = document.getElementById('memeCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.image = null;
+                this.topTextEl = null;
+                this.bottomTextEl = null;
+                this.isDragging = false;
+                this.currentDragElement = null;
+                this.dragOffset = { x: 0, y: 0 };
+                
+                this.initializeElements();
+                this.bindEvents();
+            }
+
+            initializeElements() {
+                this.uploadArea = document.getElementById('uploadArea');
+                this.imageInput = document.getElementById('imageInput');
+                this.canvasContainer = document.getElementById('canvasContainer');
+                this.topTextInput = document.getElementById('topText');
+                this.bottomTextInput = document.getElementById('bottomText');
+                this.fontSizeSlider = document.getElementById('fontSize');
+                this.fontSizeValue = document.getElementById('fontSizeValue');
+                this.textColorPicker = document.getElementById('textColor');
+                this.resetButton = document.getElementById('resetText');
+                this.downloadButton = document.getElementById('downloadMeme');
+            }
+
+            bindEvents() {
+                // Upload events
+                this.uploadArea.addEventListener('click', () => this.imageInput.click());
+                this.uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+                this.uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+                this.uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                this.imageInput.addEventListener('change', this.handleImageUpload.bind(this));
+
+                // Control events
+                this.topTextInput.addEventListener('input', this.updateText.bind(this));
+                this.bottomTextInput.addEventListener('input', this.updateText.bind(this));
+                this.fontSizeSlider.addEventListener('input', this.updateFontSize.bind(this));
+                this.textColorPicker.addEventListener('change', this.updateTextColor.bind(this));
+                this.resetButton.addEventListener('click', this.resetTextPosition.bind(this));
+                this.downloadButton.addEventListener('click', this.downloadMeme.bind(this));
+
+                // Mouse events for dragging
+                document.addEventListener('mousedown', this.handleMouseDown.bind(this));
+                document.addEventListener('mousemove', this.handleMouseMove.bind(this));
+                document.addEventListener('mouseup', this.handleMouseUp.bind(this));
+
+                // Touch events for mobile
+                document.addEventListener('touchstart', this.handleTouchStart.bind(this));
+                document.addEventListener('touchmove', this.handleTouchMove.bind(this));
+                document.addEventListener('touchend', this.handleTouchEnd.bind(this));
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                this.uploadArea.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                this.uploadArea.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                this.uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0 && files[0].type.startsWith('image/')) {
+                    this.processImage(files[0]);
+                }
+            }
+
+            handleImageUpload(e) {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    this.processImage(file);
+                }
+            }
+
+            processImage(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        this.image = img;
+                        this.setupCanvas();
+                        this.canvasContainer.style.display = 'block';
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            setupCanvas() {
+                const maxWidth = 600;
+                const maxHeight = 600;
+                let { width, height } = this.image;
+
+                // Scale image to fit within max dimensions
+                if (width > maxWidth || height > maxHeight) {
+                    const ratio = Math.min(maxWidth / width, maxHeight / height);
+                    width *= ratio;
+                    height *= ratio;
+                }
+
+                this.canvas.width = width;
+                this.canvas.height = height;
+                this.canvas.style.width = width + 'px';
+                this.canvas.style.height = height + 'px';
+
+                this.redrawCanvas();
+                this.createTextElements();
+            }
+
+            createTextElements() {
+                // Remove existing text elements
+                if (this.topTextEl) this.topTextEl.remove();
+                if (this.bottomTextEl) this.bottomTextEl.remove();
+
+                // Create new text elements
+                this.topTextEl = this.createTextElement('TOP TEXT', 10);
+                this.bottomTextEl = this.createTextElement('BOTTOM TEXT', this.canvas.height - 50);
+                
+                this.canvasContainer.appendChild(this.topTextEl);
+                this.canvasContainer.appendChild(this.bottomTextEl);
+            }
+
+            createTextElement(text, top) {
+                const textEl = document.createElement('div');
+                textEl.className = 'draggable-text';
+                textEl.textContent = text;
+                textEl.style.left = '50%';
+                textEl.style.top = top + 'px';
+                textEl.style.transform = 'translateX(-50%)';
+                textEl.style.fontSize = this.fontSizeSlider.value + 'px';
+                textEl.style.color = this.textColorPicker.value;
+                return textEl;
+            }
+
+            updateText() {
+                if (this.topTextEl) {
+                    this.topTextEl.textContent = this.topTextInput.value || 'TOP TEXT';
+                }
+                if (this.bottomTextEl) {
+                    this.bottomTextEl.textContent = this.bottomTextInput.value || 'BOTTOM TEXT';
+                }
+            }
+
+            updateFontSize() {
+                const size = this.fontSizeSlider.value;
+                this.fontSizeValue.textContent = size;
+                if (this.topTextEl) this.topTextEl.style.fontSize = size + 'px';
+                if (this.bottomTextEl) this.bottomTextEl.style.fontSize = size + 'px';
+            }
+
+            updateTextColor() {
+                const color = this.textColorPicker.value;
+                if (this.topTextEl) this.topTextEl.style.color = color;
+                if (this.bottomTextEl) this.bottomTextEl.style.color = color;
+            }
+
+            resetTextPosition() {
+                if (this.topTextEl) {
+                    this.topTextEl.style.left = '50%';
+                    this.topTextEl.style.top = '10px';
+                    this.topTextEl.style.transform = 'translateX(-50%)';
+                }
+                if (this.bottomTextEl) {
+                    this.bottomTextEl.style.left = '50%';
+                    this.bottomTextEl.style.top = (this.canvas.height - 50) + 'px';
+                    this.bottomTextEl.style.transform = 'translateX(-50%)';
+                }
+            }
+
+            handleMouseDown(e) {
+                const textEl = e.target.closest('.draggable-text');
+                if (textEl) {
+                    this.startDrag(textEl, e.clientX, e.clientY);
+                }
+            }
+
+            handleTouchStart(e) {
+                const textEl = e.target.closest('.draggable-text');
+                if (textEl && e.touches.length === 1) {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    this.startDrag(textEl, touch.clientX, touch.clientY);
+                }
+            }
+
+            startDrag(element, x, y) {
+                this.isDragging = true;
+                this.currentDragElement = element;
+                element.classList.add('dragging');
+                
+                const rect = element.getBoundingClientRect();
+                this.dragOffset.x = x - rect.left;
+                this.dragOffset.y = y - rect.top;
+            }
+
+            handleMouseMove(e) {
+                if (this.isDragging && this.currentDragElement) {
+                    this.updateDragPosition(e.clientX, e.clientY);
+                }
+            }
+
+            handleTouchMove(e) {
+                if (this.isDragging && this.currentDragElement && e.touches.length === 1) {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    this.updateDragPosition(touch.clientX, touch.clientY);
+                }
+            }
+
+            updateDragPosition(x, y) {
+                const containerRect = this.canvasContainer.getBoundingClientRect();
+                const newX = x - containerRect.left - this.dragOffset.x;
+                const newY = y - containerRect.top - this.dragOffset.y;
+                
+                this.currentDragElement.style.left = newX + 'px';
+                this.currentDragElement.style.top = newY + 'px';
+                this.currentDragElement.style.transform = 'none';
+            }
+
+            handleMouseUp() {
+                this.endDrag();
+            }
+
+            handleTouchEnd() {
+                this.endDrag();
+            }
+
+            endDrag() {
+                if (this.currentDragElement) {
+                    this.currentDragElement.classList.remove('dragging');
+                }
+                this.isDragging = false;
+                this.currentDragElement = null;
+            }
+
+            redrawCanvas() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                if (this.image) {
+                    this.ctx.drawImage(this.image, 0, 0, this.canvas.width, this.canvas.height);
+                }
+            }
+
+            downloadMeme() {
+                if (!this.image) {
+                    alert('Please upload an image first!');
+                    return;
+                }
+
+                // Create a temporary canvas for the final meme
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCanvas.width = this.canvas.width;
+                tempCanvas.height = this.canvas.height;
+
+                // Draw the image
+                tempCtx.drawImage(this.image, 0, 0, tempCanvas.width, tempCanvas.height);
+
+                // Configure text styling
+                const fontSize = parseInt(this.fontSizeSlider.value);
+                tempCtx.font = `bold ${fontSize}px Impact, 'Arial Black', Arial, sans-serif`;
+                tempCtx.fillStyle = this.textColorPicker.value;
+                tempCtx.strokeStyle = '#000000';
+                tempCtx.lineWidth = Math.max(2, fontSize / 20);
+                tempCtx.textAlign = 'center';
+                tempCtx.textBaseline = 'middle';
+
+                // Get canvas container dimensions for scaling
+                const containerRect = this.canvasContainer.getBoundingClientRect();
+                const canvasRect = this.canvas.getBoundingClientRect();
+                
+                const scaleX = tempCanvas.width / canvasRect.width;
+                const scaleY = tempCanvas.height / canvasRect.height;
+
+                // Draw top text if it exists
+                if (this.topTextEl && this.topTextInput.value.trim()) {
+                    const topRect = this.topTextEl.getBoundingClientRect();
+                    const relativeX = topRect.left + (topRect.width / 2) - canvasRect.left;
+                    const relativeY = topRect.top + (topRect.height / 2) - canvasRect.top;
+                    
+                    const canvasX = relativeX * scaleX;
+                    const canvasY = relativeY * scaleY;
+                    
+                    const topText = this.topTextInput.value.toUpperCase();
+                    tempCtx.strokeText(topText, canvasX, canvasY);
+                    tempCtx.fillText(topText, canvasX, canvasY);
+                }
+
+                // Draw bottom text if it exists
+                if (this.bottomTextEl && this.bottomTextInput.value.trim()) {
+                    const bottomRect = this.bottomTextEl.getBoundingClientRect();
+                    const relativeX = bottomRect.left + (bottomRect.width / 2) - canvasRect.left;
+                    const relativeY = bottomRect.top + (bottomRect.height / 2) - canvasRect.top;
+                    
+                    const canvasX = relativeX * scaleX;
+                    const canvasY = relativeY * scaleY;
+                    
+                    const bottomText = this.bottomTextInput.value.toUpperCase();
+                    tempCtx.strokeText(bottomText, canvasX, canvasY);
+                    tempCtx.fillText(bottomText, canvasX, canvasY);
+                }
+
+                // Create download link
+                try {
+                    const dataURL = tempCanvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.download = `meme-${Date.now()}.png`;
+                    link.href = dataURL;
+                    
+                    // Trigger download
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    
+                    // Show success message
+                    this.showNotification('🎉 Meme downloaded successfully!');
+                } catch (error) {
+                    console.error('Download failed:', error);
+                    alert('Download failed. Please try again!');
+                }
+            }
+
+            showNotification(message) {
+                // Create notification element
+                const notification = document.createElement('div');
+                notification.textContent = message;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: linear-gradient(135deg, #4CAF50, #45a049);
+                    color: white;
+                    padding: 15px 20px;
+                    border-radius: 10px;
+                    font-weight: 600;
+                    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+                    z-index: 1000;
+                    animation: slideIn 0.3s ease;
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // Remove notification after 3 seconds
+                setTimeout(() => {
+                    notification.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize the meme generator when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new MemeGenerator();
+        });
+    </script>
+</body>
+</html>
